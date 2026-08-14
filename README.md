@@ -2,7 +2,7 @@
 
 AbstractFork ToDoList (TDL) is a self-hosted, cross-platform web application for reading, editing, and saving AbstractSpoon ToDoList `.tdl` task-list files.
 
-It is inspired by and forked from the excellent AbstractSpoon ToDoList project. AbstractSpoon authored the original Windows application and the `.tdl` XML file structure that this project aims to preserve. This project exists to make the same kind of hierarchical task-list workflow usable from Linux, macOS, home servers, and browsers while keeping compatibility with existing `.tdl` files where practical.
+It is inspired by and forked from the excellent [AbstractSpoon ToDoList](https://github.com/abstractspoon/ToDoList_9.2) project. AbstractSpoon authored the original [Windows application](https://abstractspoon.com/) and the `.tdl` XML file structure that this project aims to preserve. This project exists to make the same kind of hierarchical task-list workflow usable from Linux, macOS, home servers, and browsers while keeping compatibility with existing `.tdl` files where practical.
 
 ## Why This Exists
 
