@@ -1,0 +1,12 @@
+*.md
+!README.md
+*.tdl
+*.zip
+Outstanding tasks.md
+Oustanding tasks.md
+__pycache__/
+*.py[cod]
+todo_py.ini
+data/
+FIXES.md
+Not_Needed/

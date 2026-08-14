@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AbstractFork ToDoList (TDL)</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="app-bar">
+    <div class="brand">
+      <strong>AbstractFork ToDoList (TDL)</strong>
+      <span id="activePath"></span>
+    </div>
+    <div class="toolbar">
+      <button id="newListBtn" title="New task list">New</button>
+      <button id="openBtn" title="Open task list">Open</button>
+      <button id="saveBtn" title="Save task list">Save</button>
+      <button id="addTaskBtn" title="Add task">Add Task</button>
+      <button id="addSubtaskBtn" class="desktop-action" title="Add subtask under selected task">Add Subtask</button>
+      <button id="archiveBtn" class="desktop-action" title="Move completed tasks to an archive task list">Archive Done</button>
+      <button id="shortcutsBtn" class="desktop-action" title="View and edit keyboard shortcuts">Shortcuts</button>
+      <button id="passwordBtn" class="desktop-action" title="Change password">Password</button>
+      <button id="logoutBtn" class="desktop-action" title="Sign out">Sign Out</button>
+    </div>
+    <nav class="mobile-file-actions" aria-label="Task list actions">
+      <button type="button" data-mobile-action="save">Save</button>
+      <button type="button" data-mobile-action="open">Open</button>
+      <button type="button" data-mobile-action="lists">Switch</button>
+      <button type="button" data-mobile-action="close">Close</button>
+      <button type="button" data-mobile-action="shortcuts">Shortcuts</button>
+      <button type="button" data-mobile-action="password">Password</button>
+      <button type="button" data-mobile-action="logout">Sign Out</button>
+    </nav>
+  </header>
+
+  <main class="workspace">
+    <aside id="utilityPanel" class="sidebar" aria-label="Task list utilities">
+      <div class="mobile-sheet-header">
+        <h2 id="utilityTitle">Filters</h2>
+        <button id="closeUtilityBtn" type="button" aria-label="Close utility panel">Close</button>
+      </div>
+      <section id="taskListsSection" data-utility-section="lists">
+        <h2>Task Lists</h2>
+        <div id="taskLists" class="list-tabs"></div>
+      </section>
+      <section id="filtersSection" data-utility-section="filters">
+        <h2>Filters</h2>
+        <label>Search<input id="filterText" type="search" autocomplete="off"></label>
+        <div class="filter-group">
+          <span>Priority</span>
+          <div class="priority-filter">
+            <select id="filterPriorityMode">
+              <option value="">Any</option>
+              <option value="at_least">At Least</option>
+              <option value="exactly">Exactly</option>
+              <option value="at_most">At Most</option>
+            </select>
+            <select id="filterPriorityValue" hidden disabled>
+              <option value="0">0</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+              <option value="7">7</option>
+              <option value="8">8</option>
+              <option value="9">9</option>
+              <option value="10">10</option>
+            </select>
+          </div>
+        </div>
+        <div class="filter-group">
+          <span>Allocated To</span>
+          <div id="filterPersonOptions" class="filter-buttons"></div>
+        </div>
+        <div class="filter-group">
+          <span>Tag</span>
+          <div id="filterTagOptions" class="filter-buttons"></div>
+        </div>
+        <label>Dependencies
+          <select id="filterDependencyState">
+            <option value="">Any</option>
+            <option value="has_open">Has open dependency</option>
+            <option value="none_open">No open dependency</option>
+          </select>
+        </label>
+        <label>Start Date
+          <select id="filterStartDate">
+            <option value="">Any</option>
+            <option value="now">Started Now</option>
+            <option value="7">Starts in 7 days</option>
+            <option value="30">Starts in 30 days</option>
+            <option value="none">Not started</option>
+          </select>
+        </label>
+        <label>Due Date
+          <select id="filterDueDate">
+            <option value="">Any</option>
+            <option value="now">Due Now</option>
+            <option value="7">Due in 7 days</option>
+            <option value="30">Due in 30 days</option>
+            <option value="none">No due date</option>
+          </select>
+        </label>
+        <div class="filter-group">
+          <span>Completion Date</span>
+          <div class="date-range-filter">
+            <label>From<input id="filterCompletionFrom" type="date"></label>
+            <label>To<input id="filterCompletionTo" type="date"></label>
+          </div>
+        </div>
+        <label>Status
+          <select id="filterStatus">
+            <option value="">Any</option>
+            <option value="Backlog">Backlog</option>
+            <option value="Active">Active</option>
+            <option value="Overdue">Overdue</option>
+            <option value="done">Done</option>
+          </select>
+        </label>
+        <label>Task Type
+          <select id="filterTaskType">
+            <option value="">All Tasks</option>
+            <option value="parent">Parent Tasks</option>
+            <option value="leaf">Leaf Tasks</option>
+          </select>
+        </label>
+        <div class="mobile-filter-actions">
+          <button id="clearFiltersBtn" type="button">Clear All</button>
+          <button id="cancelFiltersBtn" type="button">Cancel</button>
+          <button id="applyFiltersBtn" type="button">Apply</button>
+        </div>
+      </section>
+      <section id="summarySection" data-utility-section="summary">
+        <h2>Summary</h2>
+        <div id="stats" class="stats"></div>
+      </section>
+    </aside>
+
+    <section class="content">
+      <div class="list-controls">
+        <nav class="mobile-task-actions" aria-label="Task actions">
+          <button type="button" data-mobile-action="add">Add Task</button>
+          <button type="button" data-mobile-action="subtask">Add Subtask</button>
+          <button id="mobileFiltersBtn" type="button" aria-controls="utilityPanel">Filters <span id="activeFilterCount" class="count-badge" hidden>0</span></button>
+          <button type="button" data-mobile-action="summary">Summary</button>
+        </nav>
+        <nav class="view-tabs" aria-label="Views">
+          <button class="active" data-view="tree">Hierarchy</button>
+          <button data-view="list">List</button>
+          <button data-view="kanban">Kanban</button>
+          <button data-view="burndown">Burndown</button>
+          <button data-view="graph">Graph</button>
+          <span class="view-action-separator" aria-hidden="true">|</span>
+          <button id="collapseAllBtn" type="button" title="Collapse all parent tasks">Collapse All</button>
+          <button id="expandAllBtn" type="button" title="Expand all parent tasks">Expand All</button>
+        </nav>
+      </div>
+      <div id="view" class="view"></div>
+    </section>
+
+    <aside id="detailsPanel" class="details" aria-label="Task details">
+      <div class="details-heading">
+        <h2>Details</h2>
+        <button id="closeDetailsBtn" class="mobile-action" type="button" aria-label="Close task details">Close</button>
+      </div>
+      <form id="taskForm">
+        <input type="hidden" id="taskId">
+        <label>Name<input id="name" name="name" required></label>
+        <label>Priority
+          <select id="priority" name="priority">
+            <option value=""></option>
+            <option value="0">0</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+            <option value="10">10</option>
+          </select>
+        </label>
+        <label>Due<input id="due_date" name="due_date" type="date"></label>
+        <label>Start<input id="start_date" name="start_date" type="date"></label>
+        <label>Completed<input id="completion_date" name="completion_date" type="date"></label>
+        <label>Created<input id="creation_date" name="creation_date" type="date"></label>
+        <label>Allocated To<input id="allocated_to" name="allocated_to"></label>
+        <label>File Links<input id="file_links" name="file_links"></label>
+        <label>Tags<input id="tags" name="tags"></label>
+        <label>Dependencies<input id="dependencies" name="dependencies"></label>
+        <fieldset class="recurrence">
+          <legend>Recurrence</legend>
+          <label class="check-row"><input id="recurring_enabled" type="checkbox"> Repeat task</label>
+          <label>Every N days<input id="recurring_interval_days" type="number" min="1" value="7"></label>
+          <label class="check-row"><input id="recurring_from_completion" type="checkbox"> Count from completion date</label>
+        </fieldset>
+        <label>Comments<textarea id="comments" name="comments"></textarea></label>
+        <div class="form-actions">
+          <button type="submit">Apply</button>
+          <button type="button" id="moveTaskBtn" class="mobile-action">Move</button>
+          <button type="button" id="detailsAddSubtaskBtn" class="mobile-action">Add Subtask</button>
+          <button type="button" id="completeBtn">Complete</button>
+          <button type="button" id="deleteBtn">Delete</button>
+        </div>
+      </form>
+    </aside>
+  </main>
+
+  <div id="sheetBackdrop" class="sheet-backdrop" hidden></div>
+  <div id="moveBar" class="move-bar" hidden role="status" aria-live="polite">
+    <span id="moveBarLabel">Moving task</span>
+    <button id="moveRootBtn" type="button">Move to Root</button>
+    <button id="moveOutdentBtn" type="button">Outdent</button>
+    <button id="cancelMoveBtn" type="button">Cancel</button>
+  </div>
+
+  <dialog id="pathDialog">
+    <form method="dialog">
+      <h2 id="dialogTitle">Open</h2>
+      <label>Data Folder Path<input id="pathInput" autocomplete="off" placeholder="Projects.tdl"></label>
+      <menu>
+        <button value="cancel">Cancel</button>
+        <button id="pathConfirm" value="default">OK</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <dialog id="browseDialog">
+    <form method="dialog">
+      <h2>Open Task List</h2>
+      <p id="browsePath" class="dialog-note"></p>
+      <div id="browseEntries" class="browse-entries"></div>
+      <menu>
+        <button value="cancel">Cancel</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <dialog id="shortcutsDialog">
+    <form method="dialog" id="shortcutsForm">
+      <h2>Shortcuts</h2>
+      <p class="dialog-note">Click a field and press a key or key combination. Backspace or Delete clears a shortcut.</p>
+      <div id="shortcutRows" class="shortcut-rows"></div>
+      <menu>
+        <button type="button" id="resetShortcutsBtn">Reset</button>
+        <button value="cancel">Cancel</button>
+        <button id="saveShortcutsBtn" value="default">Save</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <dialog id="loginDialog" class="auth-dialog">
+    <form method="dialog" id="loginForm">
+      <h2>Sign In</h2>
+      <p class="dialog-note">Use the configured ToDoList account.</p>
+      <label>Username<input id="loginUsername" autocomplete="username" value="admin" required></label>
+      <label>Password<input id="loginPassword" type="password" autocomplete="current-password" required></label>
+      <p id="loginError" class="error-text" role="alert"></p>
+      <menu>
+        <button id="loginSubmitBtn" value="default">Sign In</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <dialog id="passwordDialog">
+    <form method="dialog" id="passwordForm">
+      <h2>Change Password</h2>
+      <label>Current Password<input id="currentPassword" type="password" autocomplete="current-password" required></label>
+      <label>New Password<input id="newPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label>Confirm New Password<input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+      <p id="passwordError" class="error-text" role="alert"></p>
+      <menu>
+        <button value="cancel">Cancel</button>
+        <button id="passwordSubmitBtn" value="default">Save</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <script src="/app.js"></script>
+</body>
+</html>
