@@ -410,6 +410,14 @@ textarea {
   text-align: center;
 }
 
+.task-depth-marker {
+  flex: 0 0 auto;
+  color: var(--accent);
+  font-weight: 800;
+  letter-spacing: -0.08em;
+  margin-right: 2px;
+}
+
 .priority-cell {
   min-width: 76px;
   text-align: center;

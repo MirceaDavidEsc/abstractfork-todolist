@@ -6,6 +6,7 @@ import json
 import mimetypes
 import os
 import secrets
+import shutil
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -71,6 +72,19 @@ class PathPolicy:
             raise ValueError("Folder does not exist")
         if not target.is_dir():
             raise ValueError("Path is not a folder")
+        return target
+
+    def resolve_resource(self, path: str | os.PathLike[str]) -> Path:
+        raw = str(path or "").strip()
+        parsed = urlparse(raw)
+        if parsed.scheme.lower() == "file":
+            raw = unquote(parsed.path)
+        candidate = Path(raw).expanduser()
+        target = candidate.resolve() if candidate.is_absolute() else (self.data_root / candidate).resolve()
+        if not self.is_allowed(target):
+            raise ValueError("File link is outside the configured data folder")
+        if not target.exists() or not target.is_file():
+            raise ValueError("Linked file does not exist")
         return target
 
     def resolve_path(self, path: str | os.PathLike[str]) -> Path:
@@ -298,6 +312,13 @@ def make_handler(state: AppState):
                 query = parse_qs(parsed.query)
                 self._json(state.browse_files(query.get("path", [""])[0] or None))
                 return
+            if parsed.path == "/api/file-link":
+                query = parse_qs(parsed.query)
+                try:
+                    self._linked_file(query.get("path", [""])[0])
+                except Exception as exc:
+                    self._json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
             self._static(parsed.path)
 
         def do_POST(self) -> None:
@@ -421,6 +442,21 @@ def make_handler(state: AppState):
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
+
+        def _linked_file(self, request_path: str) -> None:
+            target = state.paths.resolve_resource(request_path)
+            filename = target.name.replace('"', "")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Content-Security-Policy", "sandbox; default-src 'none'")
+            self.send_header("Content-Type", mimetypes.guess_type(target)[0] or "application/octet-stream")
+            self.send_header("Content-Disposition", f'inline; filename="{filename}"')
+            self.send_header("Content-Length", str(target.stat().st_size))
+            self.end_headers()
+            with target.open("rb") as linked_file:
+                shutil.copyfileobj(linked_file, self.wfile)
 
         def _security_headers(self) -> None:
             self.send_header("X-Content-Type-Options", "nosniff")

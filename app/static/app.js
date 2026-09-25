@@ -25,24 +25,25 @@ const state = {
 const $ = (id) => document.getElementById(id);
 const filters = ["filterText", "filterPriorityMode", "filterPriorityValue", "filterDependencyState", "filterStartDate", "filterDueDate", "filterCompletionFrom", "filterCompletionTo", "filterStatus", "filterTaskType"];
 const views = ["tree", "list", "kanban", "burndown", "graph"];
-const shortcutStorageKey = "todo.shortcuts.v2";
+const shortcutStorageKey = "todo.shortcuts.v4";
+const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.userAgentData?.platform || navigator.platform || "");
 const defaultShortcuts = {
-  newList: { label: "New task list", keys: "Shift+L" },
-  open: { label: "Open task list", keys: "Shift+O" },
-  save: { label: "Save task list", keys: "Shift+S" },
-  addTask: { label: "Add task", keys: "Shift+N" },
-  addSubtask: { label: "Add subtask", keys: "Shift+B" },
-  archive: { label: "Archive completed tasks", keys: "Shift+R" },
-  complete: { label: "Complete selected task", keys: "Shift+C" },
-  deleteTask: { label: "Delete selected task", keys: "Shift+D" },
-  selectPrevious: { label: "Select task above", keys: "Shift+ArrowUp" },
-  selectNext: { label: "Select task below", keys: "Shift+ArrowDown" },
-  collapseAll: { label: "Collapse all parent tasks", keys: "Shift+[" },
-  expandAll: { label: "Expand all parent tasks", keys: "Shift+]" },
-  outdentTask: { label: "Unnest selected task", keys: "Shift+ArrowLeft" },
-  indentTask: { label: "Nest selected task under task above", keys: "Shift+ArrowRight" },
-  increasePriority: { label: "Increase selected task priority", keys: "Shift+=" },
-  decreasePriority: { label: "Decrease selected task priority", keys: "Shift+-" },
+  newList: { label: "New task list", keys: "Alt+Shift+L" },
+  open: { label: "Open task list", keys: "Alt+Shift+O" },
+  save: { label: "Save task list", keys: "Alt+Shift+S" },
+  addTask: { label: "Add task", keys: "Alt+Shift+N" },
+  addSubtask: { label: "Add subtask", keys: "Alt+Shift+B" },
+  archive: { label: "Archive completed tasks", keys: "Alt+Shift+R" },
+  complete: { label: "Complete selected task", keys: "Alt+Shift+C" },
+  deleteTask: { label: "Delete selected task", keys: "Alt+Shift+D" },
+  selectPrevious: { label: "Select task above", keys: "Alt+Shift+ArrowUp" },
+  selectNext: { label: "Select task below", keys: "Alt+Shift+ArrowDown" },
+  collapseAll: { label: "Collapse all parent tasks", keys: "Alt+Shift+[" },
+  expandAll: { label: "Expand all parent tasks", keys: "Alt+Shift+]" },
+  outdentTask: { label: "Unnest selected task", keys: "Alt+Shift+ArrowLeft" },
+  indentTask: { label: "Nest selected task under task above", keys: "Alt+Shift+ArrowRight" },
+  increasePriority: { label: "Increase selected task priority", keys: "Alt+Shift+=" },
+  decreasePriority: { label: "Decrease selected task priority", keys: "Alt+Shift+-" },
 };
 const columns = [
   { key: "id", label: "ID", type: "number" },
@@ -536,6 +537,7 @@ function rowHtml(task, hierarchical) {
     <td class="id-cell" data-column="id">${escapeHtml(task.id)}</td>
     <td class="task-name-cell" data-column="name" ${indent}><div class="task-title">
       ${hierarchical && hasChildren ? `<button class="expander" data-toggle="${task.id}">${state.collapsed.has(task.id) ? "+" : "-"}</button>` : `<span class="expander"></span>`}
+      ${hierarchical && task.depth > 0 ? `<span class="task-depth-marker" aria-label="Nested level ${task.depth}">${"&gt;".repeat(task.depth)}</span>` : ""}
       <span class="task-name-text">${escapeHtml(task.name)}</span>
     </div></td>
     <td class="priority-cell ${priorityClass}" data-column="priority" data-priority="${priority ?? ""}">${task.priority ?? ""}</td>
@@ -953,12 +955,36 @@ function localDateTimeValue(now = new Date()) {
 }
 
 async function openFileLink(link) {
-  if (!link) return;
-  if (/\.tdl$/i.test(link)) {
-    await openTaskList(link);
+  const target = String(link || "").trim();
+  if (!target) return;
+  if (!hasUriScheme(target) && /\.tdl$/i.test(target)) {
+    await openTaskList(target);
     return;
   }
-  alert("Only .tdl file links inside the data folder can be opened.");
+  const href = externalLinkHref(target);
+  if (!href) {
+    alert("This file link uses an unsafe URI scheme and cannot be opened.");
+    return;
+  }
+  const opener = document.createElement("a");
+  opener.href = href;
+  opener.target = "_blank";
+  opener.rel = "noopener noreferrer";
+  opener.hidden = true;
+  document.body.appendChild(opener);
+  opener.click();
+  opener.remove();
+}
+
+function hasUriScheme(value) {
+  return /^[a-z][a-z0-9+.-]*:/i.test(value);
+}
+
+function externalLinkHref(value) {
+  if (/^(?:javascript|data|vbscript):/i.test(value)) return "";
+  if (/^https?:/i.test(value) || (hasUriScheme(value) && !/^file:/i.test(value))) return value;
+  if (/^www\./i.test(value)) return `https://${value}`;
+  return `/api/file-link?path=${encodeURIComponent(value)}`;
 }
 
 function selectedTasks() {
@@ -1308,8 +1334,9 @@ function saveShortcuts() {
 
 function shortcutFromEvent(event) {
   const parts = [];
-  if (event.ctrlKey) parts.push("Ctrl");
-  if (event.metaKey) parts.push("Meta");
+  if ((isMac && event.metaKey) || (!isMac && event.ctrlKey)) parts.push("Primary");
+  if (isMac && event.ctrlKey) parts.push("Ctrl");
+  if (!isMac && event.metaKey) parts.push("Meta");
   if (event.altKey) parts.push("Alt");
   if (event.shiftKey) parts.push("Shift");
   const physicalKeys = {
@@ -1331,7 +1358,21 @@ function shortcutFromEvent(event) {
 }
 
 function shortcutIsValid(shortcut) {
-  return Boolean(shortcut && shortcut.split("+").some((part) => !["Ctrl", "Meta", "Alt", "Shift"].includes(part)));
+  if (!shortcut) return true;
+  const parts = shortcut.split("+");
+  const modifiers = new Set(["Primary", "Ctrl", "Meta", "Alt", "Shift"]);
+  const hasKey = parts.some((part) => !modifiers.has(part));
+  const hasStrongModifier = parts.some((part) => ["Primary", "Ctrl", "Meta", "Alt"].includes(part));
+  return hasKey && hasStrongModifier && !browserReservedShortcuts().has(shortcut);
+}
+
+function browserReservedShortcuts() {
+  return new Set([
+    "Primary+L", "Primary+T", "Primary+N", "Primary+W", "Primary+R", "Primary+F",
+    "Primary+P", "Primary+S", "Primary+O", "Primary+H", "Primary+J", "Primary+U",
+    "Primary+Shift+N", "Primary+Shift+T", "Primary+Shift+W", "Primary+Shift+Delete",
+    "Primary+Tab", "Primary+Shift+Tab", "Alt+ArrowLeft", "Alt+ArrowRight", "F5", "F11", "F12",
+  ]);
 }
 
 function renderShortcutRows() {
@@ -1352,7 +1393,7 @@ function renderShortcutRows() {
         input.value = shortcut;
         input.setCustomValidity("");
       } else {
-        input.setCustomValidity("Press a non-modifier key or key combination.");
+        input.setCustomValidity("Use a non-reserved combination containing Ctrl, Command, or Alt.");
         input.reportValidity();
       }
     });
@@ -1625,7 +1666,7 @@ $("shortcutsDialog").addEventListener("close", () => {
   for (const input of document.querySelectorAll("[data-shortcut]")) {
     const keys = input.value.trim();
     if (keys && !shortcutIsValid(keys)) {
-      alert(`${keys} is not a valid shortcut. Press a non-modifier key or key combination.`);
+      alert(`${keys} is not safe to assign. Use a non-reserved combination containing Ctrl, Command, or Alt.`);
       return;
     }
     if (keys && used.has(keys)) {

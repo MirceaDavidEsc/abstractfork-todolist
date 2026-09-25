@@ -28,6 +28,7 @@ The goal is compatibility and portability, not exact feature parity with the ori
 - Recurring task support using original-style recurrence metadata plus rewrite-specific fields.
 - Completed-task archiving into a sibling archive `.tdl` file.
 - Browser-safe configurable keyboard shortcuts.
+- Website, custom-protocol, and arbitrary data-folder file links.
 - Cookie-based sign-in and signed-in password changes.
 - Data-folder confinement so the app can only browse/read/write `.tdl` files under the configured data directory.
 - TDL XML preflight checks for unsupported XML declarations, executable-content patterns, duplicate task IDs, invalid priorities, and self-dependencies.
@@ -43,7 +44,7 @@ This app is designed for local or trusted self-hosted use.
 - The browser only sees data-root-relative paths, not absolute host paths.
 - Browser-submitted paths must be relative paths inside `TODOLIST_DATA_DIR`.
 - Only `.tdl` files can be opened, saved, or archived.
-- Server-side OS file launching is disabled for task file links.
+- Website and registered custom-protocol task links open in the browser. Arbitrary linked files under the configured data folder can be viewed or downloaded without launching commands on the server.
 - API routes require an authenticated session except `/api/session` and `/api/login`.
 - Mutating API requests are checked for same-origin access.
 
